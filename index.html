@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>여행 플래너</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<style>
+  :root{
+    --navy:#1C2B45;
+    --navy-deep:#141f33;
+    --cream:#F7F2E7;
+    --cream-dim:#EDE6D6;
+    --gold:#C9A24B;
+    --ink-red:#B84C3C;
+    --accent: var(--trip-accent, #3B7D72);
+    --font-display:'Noto Serif KR', serif;
+    --font-body:'Pretendard', sans-serif;
+    --font-mono:'JetBrains Mono', monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--navy-deep);
+    background-image:
+      radial-gradient(circle at 15% 8%, rgba(255,255,255,0.04), transparent 40%),
+      radial-gradient(circle at 85% 92%, rgba(255,255,255,0.03), transparent 40%);
+    color:var(--cream);
+    font-family:var(--font-body);
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:60px;
+  }
+  a{color:inherit;}
+  button{font-family:inherit;}
+
+  /* ---------- Tabs ---------- */
+  .tab-bar{
+    display:flex;
+    gap:0;
+    overflow-x:auto;
+    background:var(--navy);
+    border-bottom:1px solid rgba(201,162,75,0.25);
+    position:sticky;
+    top:0;
+    z-index:50;
+    padding:0 12px;
+  }
+  .tab-btn{
+    flex:0 0 auto;
+    background:none;
+    border:none;
+    color:rgba(247,242,231,0.55);
+    font-family:var(--font-display);
+    font-size:15px;
+    font-weight:700;
+    padding:16px 18px 13px;
+    border-bottom:3px solid transparent;
+    cursor:pointer;
+    white-space:nowrap;
+    transition:color .2s;
+  }
+  .tab-btn.active{
+    color:var(--cream);
+    border-bottom-color:var(--accent);
+  }
+  .tab-btn .flag{font-size:13px;margin-right:6px;opacity:.8;}
+  .tab-add{
+    flex:0 0 auto;
+    background:none;
+    border:1px dashed rgba(247,242,231,0.35);
+    color:rgba(247,242,231,0.6);
+    border-radius:8px;
+    margin:10px 4px;
+    padding:0 14px;
+    font-size:20px;
+    cursor:pointer;
+  }
+
+  .app{max-width:640px;margin:0 auto;padding:20px 16px 0;}
+
+  /* ---------- Boarding pass hero ---------- */
+  .boarding-pass{
+    background:var(--cream);
+    color:var(--navy);
+    border-radius:16px;
+    position:relative;
+    display:flex;
+    box-shadow:0 18px 40px rgba(0,0,0,0.35);
+    overflow:hidden;
+    margin-bottom:28px;
+  }
+  .bp-main{
+    flex:1;
+    min-width:0;
+    padding:22px 18px;
+    position:relative;
+    background-color:var(--cream);
+    background-repeat:repeat;
+    isolation:isolate;
+  }
+  .bp-pattern-waves{
+    background-image:
+      repeating-radial-gradient(circle at 50% 122%, transparent 0 15px, rgba(44,74,110,0.10) 16px 17px, transparent 18px 34px);
+    background-size:52px 34px;
+  }
+  .bp-pattern-none{ background-image:none; }
+  .bp-main::before{
+    content:"";
+    position:absolute; inset:0;
+    background:radial-gradient(ellipse at 20% 0%, rgba(255,255,255,0.5), transparent 55%),
+               radial-gradient(ellipse at 100% 120%, rgba(28,43,69,0.06), transparent 60%);
+    pointer-events:none;
+    z-index:0;
+  }
+  .bp-main > *{position:relative; z-index:1;}
+  .bp-main::after{
+    content:"";
+    position:absolute;
+    right:0; top:0; bottom:0;
+    width:0;
+    border-right:2px dashed rgba(28,43,69,0.25);
+  }
+  .bp-notch{
+    position:absolute; right:-8px;
+    width:16px; height:16px;
+    border-radius:50%;
+    background:var(--navy-deep);
+    z-index:2;
+  }
+  .bp-notch.top{top:-8px;}
+  .bp-notch.bottom{bottom:-8px;}
+  .boarding-pass{border:1px solid rgba(201,162,75,0.4);}
+  .bp-eyebrow{
+    font-family:var(--font-mono);
+    font-size:11px;
+    letter-spacing:.14em;
+    color:var(--accent);
+    font-weight:700;
+    text-transform:uppercase;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .bp-eyebrow::before{
+    content:"";
+    display:inline-block;
+    width:14px;height:1px;
+    background:var(--gold);
+  }
+  .bp-dest{
+    font-family:var(--font-display);
+    font-size:28px;
+    font-weight:700;
+    margin:4px 0 2px;
+  }
+  .bp-country{font-size:13px;color:rgba(28,43,69,0.6);margin-bottom:14px;}
+  .bp-row{display:flex;flex-wrap:wrap;gap:14px 22px;margin-top:10px;}
+  .bp-field{min-width:0;flex:1 1 100px;}
+  .bp-field label{
+    display:block;font-family:var(--font-mono);font-size:10px;
+    letter-spacing:.08em;color:rgba(28,43,69,0.5);margin-bottom:3px;
+  }
+  .bp-field span{font-family:var(--font-mono);font-size:14px;font-weight:700;}
+  .bp-stub{
+    width:118px;
+    flex:0 0 118px;
+    background:var(--accent);
+    color:var(--cream);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    padding:16px 8px;
+    position:relative;
+  }
+  .bp-dday{
+    font-family:var(--font-mono);
+    font-size:26px;
+    font-weight:700;
+    line-height:1;
+  }
+  .bp-dday-label{font-size:10px;opacity:.85;}
+  .bp-status{
+    font-size:11px;
+    font-weight:700;
+    padding:5px 10px;
+    border-radius:99px;
+    background:rgba(255,255,255,0.18);
+    letter-spacing:.02em;
+  }
+  .bp-motif{position:absolute;bottom:8px;right:10px;font-size:20px;opacity:.5;}
+
+  @media (max-width:380px){
+    .bp-stub{ flex-basis:92px; width:92px; padding:14px 6px; gap:8px; }
+    .bp-dday{ font-size:20px; }
+    .bp-dest{ font-size:23px; }
+    .bp-main{ padding:20px 14px; }
+  }
+
+  /* ---------- 출국/귀국 슬라이드 카드 ---------- */
+  .flight-tabs{display:flex;gap:6px;margin-bottom:10px;}
+  .flight-tab-btn{
+    flex:1;
+    background:rgba(28,43,69,0.05);
+    border:1px solid rgba(28,43,69,0.12);
+    color:rgba(28,43,69,0.55);
+    border-radius:8px;
+    padding:8px;
+    font-size:12px;
+    font-weight:700;
+    cursor:pointer;
+  }
+  .flight-tab-btn.active{
+    background:var(--accent);
+    border-color:var(--accent);
+    color:#fff;
+  }
+  .flight-slider{
+    display:flex;
+    overflow-x:auto;
+    scroll-snap-type:x mandatory;
+    gap:12px;
+    margin:0 -2px 4px;
+    padding:0 2px 4px;
+    -webkit-overflow-scrolling:touch;
+  }
+  .flight-slider::-webkit-scrollbar{height:0;}
+  .flight-card{
+    flex:0 0 100%;
+    scroll-snap-align:start;
+    border:1px solid rgba(28,43,69,0.15);
+    border-radius:10px;
+    padding:12px;
+    background:#fff;
+  }
+  .flight-card-head{
+    font-family:var(--font-mono);
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:var(--accent);
+    margin-bottom:8px;
+    display:flex;
+    align-items:center;
+    gap:5px;
+  }
+  @media (min-width:700px){
+    .flight-tabs{display:none;}
+    .flight-slider{
+      overflow-x:visible;
+      scroll-snap-type:none;
+    }
+    .flight-card{flex:1 1 0;}
+  }
+  .bp-status-select{
+    background:rgba(255,255,255,0.15);
+    border:1px solid rgba(255,255,255,0.3);
+    color:var(--cream);
+    font-size:11px;
+    border-radius:99px;
+    padding:4px 8px;
+    font-family:inherit;
+  }
+
+  /* ---------- Sections ---------- */
+  .section{margin-bottom:14px;}
+  .section-head{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:16px 4px 10px;
+    cursor:pointer;
+    user-select:none;
+  }
+  .section-num{
+    font-family:var(--font-mono);
+    font-size:11px;
+    color:var(--accent);
+    border:1px solid var(--accent);
+    border-radius:50%;
+    width:22px;height:22px;
+    display:flex;align-items:center;justify-content:center;
+    flex:0 0 auto;
+  }
+  .section-title{
+    font-family:var(--font-display);
+    font-size:18px;
+    font-weight:700;
+    flex:1;
+  }
+  .section-chevron{
+    color:rgba(247,242,231,0.4);
+    transition:transform .2s;
+    font-size:13px;
+  }
+  .section.collapsed .section-chevron{transform:rotate(-90deg);}
+  .section-body{
+    background:var(--cream);
+    color:var(--navy);
+    border-radius:14px;
+    padding:16px;
+  }
+  .section.collapsed .section-body{display:none;}
+
+  .rivet-divider{
+    height:1px;
+    background-image:repeating-linear-gradient(90deg, rgba(28,43,69,0.18) 0 4px, transparent 4px 10px);
+    margin:14px 0;
+    position:relative;
+  }
+  .rivet-divider::before,.rivet-divider::after{
+    content:"";
+    position:absolute;top:-3px;
+    width:7px;height:7px;border-radius:50%;
+    background:rgba(28,43,69,0.25);
+  }
+  .rivet-divider::before{left:0;}
+  .rivet-divider::after{right:0;}
+
+  label.field-label{
+    display:block;font-size:11px;font-weight:700;color:rgba(28,43,69,0.55);
+    margin:0 0 5px;letter-spacing:.02em;
+  }
+  input[type=text],input[type=number],input[type=date],input[type=time],input[type=tel],input[type=password],textarea,select{
+    width:100%;
+    border:1px solid rgba(28,43,69,0.18);
+    background:#fff;
+    border-radius:8px;
+    padding:9px 10px;
+    font-family:var(--font-body);
+    font-size:14px;
+    color:var(--navy);
+    margin-bottom:12px;
+  }
+  textarea{resize:vertical;min-height:60px;}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;}
+  .subhead{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:14px;
+    margin:2px 0 10px;
+    color:var(--navy);
+  }
+
+  /* ---------- Itinerary ---------- */
+  .day-block{margin-bottom:18px;}
+  .day-title{
+    font-family:var(--font-mono);
+    font-weight:700;
+    font-size:13px;
+    background:var(--navy);
+    color:var(--cream);
+    display:inline-block;
+    padding:4px 10px;
+    border-radius:6px;
+    margin-bottom:10px;
+  }
+  .gate-block{
+    border:1px solid rgba(28,43,69,0.15);
+    border-radius:10px;
+    margin-bottom:10px;
+    overflow:hidden;
+  }
+  .gate-head{
+    background:rgba(28,43,69,0.06);
+    font-family:var(--font-mono);
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    padding:7px 12px;
+    color:var(--accent);
+  }
+  .place-row{
+    padding:10px 12px;
+    border-top:1px dashed rgba(28,43,69,0.12);
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+  }
+  .place-row:first-of-type{border-top:none;}
+  .place-name-row{display:flex;align-items:center;gap:8px;}
+  .place-name-row input{margin-bottom:0;flex:1;}
+  .map-btn{
+    flex:0 0 auto;
+    background:var(--accent);
+    color:#fff;
+    border:none;
+    border-radius:6px;
+    font-size:11px;
+    font-weight:700;
+    padding:8px 9px;
+    cursor:pointer;
+    text-decoration:none;
+    display:inline-flex;
+    align-items:center;
+    gap:3px;
+  }
+  .transit-row{display:flex;align-items:center;gap:6px;font-size:12px;}
+  .transit-row input{margin-bottom:0;font-size:12px;padding:6px 8px;}
+  .transit-icon{opacity:.6;font-size:13px;}
+  .route-link{
+    font-size:11px;
+    color:var(--accent);
+    text-decoration:none;
+    font-weight:700;
+    display:inline-flex;
+    align-items:center;
+    gap:3px;
+  }
+  .add-place-btn,.add-day-btn,.add-generic-btn{
+    background:none;
+    border:1px dashed rgba(28,43,69,0.3);
+    color:var(--navy);
+    border-radius:8px;
+    padding:9px;
+    width:100%;
+    font-size:12px;
+    font-weight:700;
+    cursor:pointer;
+    margin-top:6px;
+  }
+
+  /* ---------- Reservation cards ---------- */
+  .res-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .res-card{
+    border:1px solid rgba(28,43,69,0.15);
+    border-radius:10px;
+    padding:11px 12px;
+    background:#fff;
+  }
+  .res-card-title{
+    font-family:var(--font-mono);
+    font-size:10px;
+    font-weight:700;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:var(--accent);
+    display:flex;
+    align-items:center;
+    gap:5px;
+    margin-bottom:6px;
+  }
+  .res-card input{margin-bottom:6px;font-size:12.5px;padding:7px 8px;}
+  .res-card input:last-child{margin-bottom:0;}
+
+  /* ---------- Checklist ---------- */
+  .perf-tracker{
+    background:linear-gradient(135deg, var(--navy), var(--navy-deep));
+    color:var(--cream);
+    border-radius:12px;
+    padding:14px;
+    margin-bottom:16px;
+    position:relative;
+    overflow:hidden;
+  }
+  .perf-tracker.achieved{background:linear-gradient(135deg, var(--gold), #a9843a);}
+  .perf-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;}
+  .perf-label{font-family:var(--font-display);font-weight:700;font-size:14px;}
+  .perf-sub{font-size:11px;opacity:.7;margin-top:2px;}
+  .perf-badge{
+    font-size:10px;font-weight:700;padding:4px 8px;border-radius:99px;
+    background:rgba(255,255,255,0.18);white-space:nowrap;
+  }
+  .perf-bar-track{height:6px;border-radius:99px;background:rgba(255,255,255,0.15);overflow:hidden;margin-bottom:8px;}
+  .perf-bar-fill{height:100%;background:var(--gold);border-radius:99px;transition:width .3s;}
+  .achieved .perf-bar-fill{background:#fff;}
+  .perf-inputs{display:flex;gap:8px;align-items:center;}
+  .perf-inputs input{margin-bottom:0;background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.25);color:var(--cream);font-family:var(--font-mono);}
+  .perf-toggle{
+    flex:0 0 auto;
+    border:1px solid rgba(255,255,255,0.4);
+    background:rgba(255,255,255,0.12);
+    color:var(--cream);
+    border-radius:8px;
+    padding:8px 12px;
+    font-size:11px;
+    font-weight:700;
+    cursor:pointer;
+  }
+  .achieved .perf-toggle{background:#fff;color:var(--gold);border-color:#fff;}
+
+  .checklist-cat{margin-bottom:16px;}
+  .checklist-cat-title{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:14px;
+    margin-bottom:8px;
+    color:var(--navy);
+  }
+  .check-item{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:9px 4px;
+    border-bottom:1px solid rgba(28,43,69,0.08);
+  }
+  .stamp-box{
+    flex:0 0 auto;
+    width:26px;height:26px;
+    border:2px solid rgba(28,43,69,0.3);
+    border-radius:6px;
+    cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    font-size:14px;
+    color:var(--ink-red);
+    font-weight:900;
+    transform:rotate(0deg);
+    transition:transform .18s ease;
+  }
+  .check-item.done .stamp-box{
+    border-color:var(--ink-red);
+    color:var(--ink-red);
+    transform:rotate(-8deg) scale(1.05);
+  }
+  .check-item.done .check-text{
+    text-decoration:line-through;
+    color:rgba(28,43,69,0.45);
+  }
+  .check-text{flex:1;font-size:13.5px;background:none;border:none;font-family:inherit;color:var(--navy);}
+  .check-text:focus{outline:none;}
+
+  /* ---------- Expenses ---------- */
+  .expense-day{margin-bottom:16px;}
+  .expense-day-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+  .expense-total{font-family:var(--font-mono);font-weight:700;font-size:14px;color:var(--accent);}
+  .expense-item{
+    display:flex;
+    gap:10px;
+    align-items:center;
+    border:1px solid rgba(28,43,69,0.14);
+    border-radius:10px;
+    padding:9px;
+    margin-bottom:8px;
+    background:#fff;
+  }
+  .receipt-thumb{
+    width:44px;height:44px;
+    border-radius:7px;
+    background:rgba(28,43,69,0.06) center/cover no-repeat;
+    flex:0 0 auto;
+    display:flex;align-items:center;justify-content:center;
+    font-size:16px;
+    color:rgba(28,43,69,0.35);
+    cursor:pointer;
+    border:1px dashed rgba(28,43,69,0.25);
+    overflow:hidden;
+  }
+  .receipt-thumb img{width:100%;height:100%;object-fit:cover;}
+  .expense-fields{flex:1;display:flex;flex-direction:column;gap:5px;}
+  .expense-amount-row{display:flex;gap:6px;align-items:center;}
+  .expense-amount-row input{margin-bottom:0;font-family:var(--font-mono);font-weight:700;}
+  .autorecog-btn{
+    flex:0 0 auto;
+    background:rgba(59,125,114,0.12);
+    border:1px solid rgba(59,125,114,0.35);
+    color:var(--accent);
+    border-radius:6px;
+    font-size:10px;
+    font-weight:700;
+    padding:0 8px;
+    height:34px;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .autorecog-btn:disabled{opacity:.6;cursor:default;}
+  .expense-memo{margin-bottom:0;font-size:12px;padding:6px 8px;}
+
+  /* ---------- Misc / contacts ---------- */
+  .contact-row{display:flex;gap:10px;margin-bottom:10px;}
+  .contact-row input{margin-bottom:0;}
+  .remove-btn{
+    background:none;border:none;color:rgba(184,76,60,0.6);
+    font-size:16px;cursor:pointer;flex:0 0 auto;padding:0 4px;
+  }
+
+  .save-note{
+    text-align:center;
+    font-size:11px;
+    color:rgba(247,242,231,0.35);
+    padding:26px 20px 10px;
+    line-height:1.6;
+  }
+
+  /* ---------- Settings ---------- */
+  .settings-fab{
+    position:fixed;
+    top:10px;
+    right:12px;
+    z-index:60;
+    width:34px;height:34px;
+    border-radius:50%;
+    border:1px solid rgba(201,162,75,0.4);
+    background:var(--navy);
+    color:var(--cream);
+    font-size:15px;
+    cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 4px 14px rgba(0,0,0,0.3);
+  }
+  .modal-overlay{
+    position:fixed; inset:0;
+    background:rgba(20,31,51,0.72);
+    display:none;
+    align-items:center; justify-content:center;
+    z-index:100;
+    padding:20px;
+  }
+  .modal-overlay.open{display:flex;}
+  .modal-box{
+    background:var(--cream);
+    color:var(--navy);
+    border-radius:14px;
+    padding:22px 20px;
+    width:100%; max-width:360px;
+    position:relative;
+    box-shadow:0 20px 50px rgba(0,0,0,0.4);
+  }
+  .modal-title{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:17px;
+    margin-bottom:14px;
+  }
+  .modal-hint{
+    font-size:11px;
+    color:rgba(28,43,69,0.55);
+    line-height:1.5;
+    margin:-6px 0 14px;
+  }
+  .modal-actions{display:flex;gap:8px;margin-top:4px;}
+  .modal-btn-primary{
+    flex:1;
+    background:var(--accent);
+    color:#fff;
+    border:none;
+    border-radius:8px;
+    padding:10px;
+    font-weight:700;
+    font-size:13px;
+    cursor:pointer;
+  }
+  .modal-btn-secondary{
+    flex:1;
+    background:none;
+    border:1px solid rgba(28,43,69,0.25);
+    color:var(--navy);
+    border-radius:8px;
+    padding:10px;
+    font-weight:700;
+    font-size:13px;
+    cursor:pointer;
+  }
+  .modal-close{
+    position:absolute; top:10px; right:10px;
+    background:none;border:none;
+    font-size:16px;
+    color:rgba(28,43,69,0.4);
+    cursor:pointer;
+  }
+</style>
+</head>
+<body>
+
+<button class="settings-fab" id="settingsBtn" title="설정">⚙️</button>
+
+<div class="modal-overlay" id="settingsOverlay">
+  <div class="modal-box">
+    <button class="modal-close" id="settingsCloseBtn">✕</button>
+    <div class="modal-title">⚙️ 설정</div>
+    <label class="field-label">Anthropic API 키 (영수증 자동 인식용)</label>
+    <input type="password" id="apiKeyInput" placeholder="sk-ant-...">
+    <div class="modal-hint">이 키는 이 브라우저(로컬)에만 저장되고, 영수증을 인식할 때만 Anthropic 서버로 전송돼요. console.anthropic.com에서 발급받을 수 있어요.</div>
+    <div class="modal-actions">
+      <button class="modal-btn-secondary" id="apiKeyClearBtn">키 삭제</button>
+      <button class="modal-btn-primary" id="apiKeySaveBtn">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="tab-bar" id="tabBar"></div>
+<div class="app" id="app"></div>
+
+<script>
+/* =========================================================
+   DATA MODEL
+   여행마다 독립된 객체. accent / motif 만 바꾸면 새 여행 톤이 생성됨.
+   destination-motif 매핑은 addTrip() 하단 참고.
+========================================================= */
+let trips = [
+  {
+    id: 't-' + Date.now(),
+    flag: '🇯🇵',
+    destination: '기타큐슈',
+    country: '일본 · 규슈',
+    accent: '#2C4A6E',
+    motif: '🗼',
+    patternStyle: 'waves',
+    status: 'preparing',
+    dateStart: '',
+    dateEnd: '',
+    people: '',
+    airportInfo: {
+      departure: { airport:'', terminal:'', time:'', parkingInfo:'', valetInfo:'' },
+      arrival:   { airport:'', terminal:'', time:'', parkingInfo:'', valetInfo:'' }
+    },
+    localTransport: '',
+    accommodation: '',
+    itinerary: [
+      { day: 1, date: '', morning: [], afternoon: [], evening: [] }
+    ],
+    reservations: {
+      flightDepart: { number:'', time:'', note:'' },
+      flightReturn: { number:'', time:'', note:'' },
+      accommodation: { number:'', time:'', note:'' },
+      rentcar: { number:'', time:'', note:'' },
+      restaurant: { number:'', time:'', note:'' },
+      airportParking: { number:'', time:'', note:'' },
+      airportValet: { number:'', time:'', note:'' }
+    },
+    checklist: {
+      cardPerformance: {
+        target: 300000,
+        current: 0,
+        deadline: '',
+        achieved: false
+      },
+      categories: [
+        { name:'서류', items:[
+          {text:'여권 유효기간 확인', done:false},
+          {text:'항공권 e-티켓', done:false}
+        ]},
+        { name:'전자기기', items:[
+          {text:'포켓와이파이 / 유심', done:false},
+          {text:'멀티탭·어댑터', done:false}
+        ]},
+        { name:'유아용품', items:[
+          {text:'기내 간식·장난감', done:false},
+          {text:'상비약(해열제 등)', done:false}
+        ]},
+        { name:'의류', items:[
+          {text:'방한 외투', done:false}
+        ]}
+      ]
+    },
+    expenses: [
+      { day:1, date:'', items:[] }
+    ],
+    emergencyContacts: [
+      { label:'현지 대사관/영사관', phone:'' }
+    ],
+    insurance: { company:'', phone:'', policyNumber:'' },
+    memo: ''
+  }
+];
+
+let activeTripId = trips[0].id;
+let collapsedSections = {}; // key: tripId+sectionKey
+
+/* =========================================================
+   로컬 저장 (localStorage)
+========================================================= */
+const STORAGE_KEY = 'travelPlanner.trips.v1';
+const ACTIVE_KEY = 'travelPlanner.activeTripId.v1';
+const API_KEY_STORAGE = 'travelPlanner.anthropicApiKey.v1';
+
+function saveState(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(trips));
+    localStorage.setItem(ACTIVE_KEY, activeTripId);
+  }catch(e){
+    console.error('저장 실패', e);
+  }
+}
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const parsed = JSON.parse(raw);
+      if(Array.isArray(parsed) && parsed.length) trips = parsed;
+    }
+  }catch(e){
+    console.error('불러오기 실패', e);
+  }
+  const savedActive = localStorage.getItem(ACTIVE_KEY);
+  activeTripId = (savedActive && trips.some(t=>t.id===savedActive)) ? savedActive : trips[0].id;
+}
+
+/* =========================================================
+   유틸
+========================================================= */
+function uid(){ return 'id-' + Math.random().toString(36).slice(2,9); }
+
+function getTrip(id){ return trips.find(t=>t.id===id); }
+
+function calcDday(dateStr){
+  if(!dateStr) return null;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const target = new Date(dateStr); target.setHours(0,0,0,0);
+  return Math.round((target - today) / 86400000);
+}
+
+function statusLabel(s){
+  return {preparing:'준비중', ongoing:'진행중', done:'완료'}[s] || s;
+}
+
+function mapsSearchUrl(query){
+  return 'https://www.google.com/maps/search/' + encodeURIComponent(query || '');
+}
+function mapsRouteUrl(from, to){
+  return 'https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent(from||'') + '&destination=' + encodeURIComponent(to||'') + '&travelmode=transit';
+}
+
+function fmtWon(n){
+  return (Number(n)||0).toLocaleString('ko-KR');
+}
+
+/* =========================================================
+   영수증 자동 인식 (Claude Vision API, 브라우저 직접 호출)
+   ---------------------------------------------------------
+   설정(⚙️)에서 저장한 Anthropic API 키로 브라우저에서 바로
+   api.anthropic.com/v1/messages 를 호출해 영수증 이미지의
+   총 결제 금액을 읽어옵니다. 키는 로컬(localStorage)에만
+   저장되고 Anthropic 서버 외에는 전송되지 않습니다.
+========================================================= */
+async function recognizeReceiptAmount(tripId, dayIndex, itemId, imageBase64){
+  const apiKey = localStorage.getItem(API_KEY_STORAGE);
+  if(!apiKey){
+    alert('영수증 자동 인식을 사용하려면 먼저 우측 상단 ⚙️ 설정에서 Anthropic API 키를 입력해주세요.');
+    openSettings();
+    return null;
+  }
+
+  const match = /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/.exec(imageBase64 || '');
+  if(!match){
+    alert('이미지 형식을 읽을 수 없어요. 다시 첨부해주세요.');
+    return null;
+  }
+  const mediaType = match[1];
+  const base64Data = match[2];
+
+  try{
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-opus-5',
+        max_tokens: 1024,
+        output_config: { effort: 'low' },
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: mediaType, data: base64Data } },
+            { type: 'text', text: '이 영수증 이미지에서 최종 총 결제 금액을 찾아줘. 통화 기호, 콤마, 공백 없이 숫자만 담아 {"amount": 12345} 형태의 JSON 한 줄로만 답해. 금액을 찾을 수 없으면 {"amount": null}로 답해.' }
+          ]
+        }]
+      })
+    });
+
+    if(!res.ok){
+      const errText = await res.text();
+      console.error('영수증 인식 실패', res.status, errText);
+      if(res.status === 401){
+        alert('API 키가 올바르지 않아요. 설정에서 키를 다시 확인해주세요.');
+      }else{
+        alert('영수증 인식에 실패했어요 (오류 코드 ' + res.status + ').');
+      }
+      return null;
+    }
+
+    const data = await res.json();
+    const text = (data.content || []).filter(b=>b.type==='text').map(b=>b.text).join('');
+    const jsonMatch = text.match(/\{[\s\S]*?\}/);
+    if(!jsonMatch) throw new Error('응답에서 금액 정보를 찾지 못했어요');
+    const parsed = JSON.parse(jsonMatch[0]);
+    if(parsed.amount === null || parsed.amount === undefined || isNaN(Number(parsed.amount))){
+      alert('영수증에서 금액을 인식하지 못했어요. 직접 입력해주세요.');
+      return null;
+    }
+    return Number(parsed.amount);
+  }catch(err){
+    console.error(err);
+    alert('영수증 인식 중 오류가 발생했어요: ' + err.message + '\n(네트워크 상태나 API 키를 확인해주세요)');
+    return null;
+  }
+}
+
+/* =========================================================
+   RENDER: TAB BAR
+========================================================= */
+function renderTabBar(){
+  const bar = document.getElementById('tabBar');
+  bar.innerHTML = trips.map(t => `
+    <button class="tab-btn ${t.id===activeTripId?'active':''}" data-tab="${t.id}" style="${t.id===activeTripId?`--trip-accent:${t.accent}`:''}">
+      <span class="flag">${t.flag}</span>${t.destination || '새 여행'}
+    </button>
+  `).join('') + `<button class="tab-add" id="tabAddBtn" title="새 여행 추가">+</button>`;
+
+  bar.querySelectorAll('.tab-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{ activeTripId = btn.dataset.tab; renderAll(); });
+  });
+  document.getElementById('tabAddBtn').addEventListener('click', addTrip);
+}
+
+function addTrip(){
+  const newTrip = JSON.parse(JSON.stringify(trips[0]));
+  newTrip.id = uid();
+  newTrip.destination = '';
+  newTrip.country = '';
+  newTrip.accent = '#3B7D72';
+  newTrip.motif = '✈️';
+  newTrip.patternStyle = 'none';
+  newTrip.status = 'preparing';
+  newTrip.dateStart = ''; newTrip.dateEnd = ''; newTrip.people='';
+  newTrip.airportInfo = {
+    departure: { airport:'', terminal:'', time:'', parkingInfo:'', valetInfo:'' },
+    arrival:   { airport:'', terminal:'', time:'', parkingInfo:'', valetInfo:'' }
+  };
+  newTrip.itinerary = [{ day:1, date:'', morning:[], afternoon:[], evening:[] }];
+  newTrip.expenses = [{ day:1, date:'', items:[] }];
+  newTrip.checklist.cardPerformance = { target:300000, current:0, deadline:'', achieved:false };
+  newTrip.checklist.categories.forEach(c=>c.items.forEach(i=>i.done=false));
+  trips.push(newTrip);
+  activeTripId = newTrip.id;
+  renderAll();
+}
+
+/* =========================================================
+   RENDER: BOARDING PASS HERO
+========================================================= */
+function renderHero(t){
+  const dday = calcDday(t.dateStart);
+  let ddayText = '—';
+  if(dday !== null){
+    ddayText = dday === 0 ? 'D-DAY' : (dday > 0 ? 'D-' + dday : 'D+' + Math.abs(dday));
+  }
+  return `
+  <div class="boarding-pass" style="--trip-accent:${t.accent}">
+    <div class="bp-main bp-pattern-${t.patternStyle || 'none'}">
+      <div class="bp-notch top"></div>
+      <div class="bp-notch bottom"></div>
+      <div class="bp-eyebrow">Boarding Pass</div>
+      <div class="bp-dest" contenteditable="true" data-field="destination">${t.destination || '여행지 입력'}</div>
+      <div class="bp-country" contenteditable="true" data-field="country">${t.country || '국가 · 지역'}</div>
+      <div class="bp-row">
+        <div class="bp-field">
+          <label>DEPART</label>
+          <span><input type="date" data-field="dateStart" value="${t.dateStart}"></span>
+        </div>
+        <div class="bp-field">
+          <label>RETURN</label>
+          <span><input type="date" data-field="dateEnd" value="${t.dateEnd}"></span>
+        </div>
+      </div>
+      <div class="bp-row" style="margin-top:6px;">
+        <div class="bp-field" style="flex:1;">
+          <label>PASSENGERS</label>
+          <input type="text" data-field="people" value="${t.people}" placeholder="예: 성인 2, 아이 1">
+        </div>
+      </div>
+    </div>
+    <div class="bp-stub">
+      <div>
+        <div class="bp-dday">${ddayText}</div>
+        <div class="bp-dday-label">출발까지</div>
+      </div>
+      <select class="bp-status-select" data-field="status">
+        <option value="preparing" ${t.status==='preparing'?'selected':''}>준비중</option>
+        <option value="ongoing" ${t.status==='ongoing'?'selected':''}>진행중</option>
+        <option value="done" ${t.status==='done'?'selected':''}>완료</option>
+      </select>
+      <div class="bp-motif">${t.motif}</div>
+    </div>
+  </div>`;
+}
+
+/* =========================================================
+   RENDER: SECTION WRAPPER
+========================================================= */
+function sectionWrap(t, key, num, title, innerHtml){
+  const ck = t.id+':'+key;
+  const collapsed = collapsedSections[ck];
+  return `
+  <div class="section ${collapsed?'collapsed':''}" data-section="${key}">
+    <div class="section-head" data-toggle="${ck}">
+      <div class="section-num">${num}</div>
+      <div class="section-title">${title}</div>
+      <div class="section-chevron">▾</div>
+    </div>
+    <div class="section-body">${innerHtml}</div>
+  </div>`;
+}
+
+/* ---- 1. 기본 정보 ---- */
+function renderBasicInfo(t){
+  const ai = t.airportInfo;
+  return `
+    <div class="subhead">공항 &amp; 동선</div>
+    <div class="flight-tabs">
+      <button class="flight-tab-btn active" data-flighttab="0">✈️ 출국 정보</button>
+      <button class="flight-tab-btn" data-flighttab="1">🛬 귀국 정보</button>
+    </div>
+    <div class="flight-slider" id="flightSlider">
+      <div class="flight-card">
+        <div class="flight-card-head">✈️ 출국</div>
+        <label class="field-label">이용 공항 / 터미널</label>
+        <div class="grid-2">
+          <input type="text" data-airport="departure|airport" value="${ai.departure.airport}" placeholder="예: 인천공항">
+          <input type="text" data-airport="departure|terminal" value="${ai.departure.terminal}" placeholder="터미널 (T1/T2)">
+        </div>
+        <label class="field-label">출발 시간 (Departure time)</label>
+        <input type="time" data-airport="departure|time" value="${ai.departure.time}">
+        <div class="grid-2">
+          <div>
+            <label class="field-label">주차장 정보</label>
+            <input type="text" data-airport="departure|parkingInfo" value="${ai.departure.parkingInfo}" placeholder="예약 여부 / 위치">
+          </div>
+          <div>
+            <label class="field-label">발렛 정보</label>
+            <input type="text" data-airport="departure|valetInfo" value="${ai.departure.valetInfo}" placeholder="업체명 / 예약번호">
+          </div>
+        </div>
+      </div>
+      <div class="flight-card">
+        <div class="flight-card-head">🛬 귀국</div>
+        <label class="field-label">도착 공항 / 터미널</label>
+        <div class="grid-2">
+          <input type="text" data-airport="arrival|airport" value="${ai.arrival.airport}" placeholder="예: 인천공항">
+          <input type="text" data-airport="arrival|terminal" value="${ai.arrival.terminal}" placeholder="터미널 (T1/T2)">
+        </div>
+        <label class="field-label">도착 시간 (Arrival time)</label>
+        <input type="time" data-airport="arrival|time" value="${ai.arrival.time}">
+        <div class="grid-2">
+          <div>
+            <label class="field-label">주차장 정보</label>
+            <input type="text" data-airport="arrival|parkingInfo" value="${ai.arrival.parkingInfo}" placeholder="예약 여부 / 위치">
+          </div>
+          <div>
+            <label class="field-label">발렛 정보</label>
+            <input type="text" data-airport="arrival|valetInfo" value="${ai.arrival.valetInfo}" placeholder="업체명 / 예약번호">
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="rivet-divider"></div>
+    <div class="subhead">현지 이동 &amp; 숙소</div>
+    <label class="field-label">현지 이동수단</label>
+    <input type="text" data-field="localTransport" value="${t.localTransport}" placeholder="렌터카 업체 / 교통패스 등">
+    <label class="field-label">숙소 정보</label>
+    <textarea data-field="accommodation" placeholder="호텔명, 체크인/아웃, 예약번호 등">${t.accommodation}</textarea>
+  `;
+}
+
+/* ---- 2. 일정표 ---- */
+const TIME_SLOTS = [
+  {key:'morning', label:'오전'},
+  {key:'afternoon', label:'오후'},
+  {key:'evening', label:'저녁'}
+];
+
+function renderItinerary(t){
+  const days = t.itinerary.map((d, di) => {
+    const slots = TIME_SLOTS.map(slot => {
+      const places = d[slot.key] || [];
+      const placesHtml = places.map((p, pi) => {
+        const prevPlace = pi>0 ? places[pi-1].name : (getPrevSlotLastPlace(d, slot.key));
+        return `
+        <div class="place-row">
+          <div class="place-name-row">
+            <input type="text" placeholder="장소명" value="${p.name||''}" data-itin="${di}|${slot.key}|${pi}|name">
+            <a class="map-btn" target="_blank" href="${mapsSearchUrl(p.name)}">📍지도</a>
+          </div>
+          <div class="transit-row">
+            <span class="transit-icon">🚏</span>
+            <input type="text" placeholder="이동수단 직접입력 (예: 106번 버스 / 모노레일)" value="${p.transit||''}" data-itin="${di}|${slot.key}|${pi}|transit">
+            ${prevPlace ? `<a class="route-link" target="_blank" href="${mapsRouteUrl(prevPlace, p.name)}">경로↗</a>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+      return `
+        <div class="gate-block">
+          <div class="gate-head">${slot.label}</div>
+          ${placesHtml || '<div class="place-row" style="color:rgba(28,43,69,0.4);font-size:12px;">아직 장소가 없어요</div>'}
+          <div style="padding:8px 12px;">
+            <button class="add-place-btn" data-addplace="${di}|${slot.key}">+ 장소 추가</button>
+          </div>
+        </div>`;
+    }).join('');
+    return `
+      <div class="day-block">
+        <div class="day-title">DAY ${d.day} ${d.date ? '· ' + d.date : ''}</div>
+        <input type="date" style="margin-bottom:10px;" value="${d.date}" data-itinday="${di}">
+        ${slots}
+      </div>`;
+  }).join('');
+  return days + `<button class="add-day-btn" id="addDayBtn">+ 일차 추가</button>`;
+}
+
+function getPrevSlotLastPlace(day, currentSlotKey){
+  const order = ['morning','afternoon','evening'];
+  const idx = order.indexOf(currentSlotKey);
+  for(let i=idx-1;i>=0;i--){
+    const arr = day[order[i]];
+    if(arr && arr.length) return arr[arr.length-1].name;
+  }
+  return null;
+}
+
+/* ---- 3. 예약 정보함 ---- */
+const RES_DEFS = [
+  {key:'flightDepart', label:'✈️ 항공(가는편)'},
+  {key:'flightReturn', label:'✈️ 항공(오는편)'},
+  {key:'accommodation', label:'🏨 숙소'},
+  {key:'rentcar', label:'🚗 렌터카/교통패스'},
+  {key:'restaurant', label:'🍽 식당 예약'},
+  {key:'airportParking', label:'🅿️ 공항 주차장'},
+  {key:'airportValet', label:'🔑 공항 발렛'}
+];
+
+function renderReservations(t){
+  const cards = RES_DEFS.map(def=>{
+    const r = t.reservations[def.key] || {number:'',time:'',note:''};
+    return `
+    <div class="res-card">
+      <div class="res-card-title">${def.label}</div>
+      <input type="text" placeholder="편명/예약번호" value="${r.number}" data-res="${def.key}|number">
+      <input type="text" placeholder="시간" value="${r.time}" data-res="${def.key}|time">
+      <input type="text" placeholder="메모" value="${r.note}" data-res="${def.key}|note">
+    </div>`;
+  }).join('');
+  return `<div class="res-grid">${cards}</div>`;
+}
+
+/* ---- 4. 체크리스트 ---- */
+function renderChecklist(t){
+  const perf = t.checklist.cardPerformance;
+  const pct = Math.min(100, Math.round((Number(perf.current)||0) / (Number(perf.target)||1) * 100));
+  const perfHtml = `
+    <div class="perf-tracker ${perf.achieved?'achieved':''}">
+      <div class="perf-top">
+        <div>
+          <div class="perf-label">🎫 SOL 트래블 전월실적</div>
+          <div class="perf-sub">${perf.deadline ? '실적 마감 ' + perf.deadline : '마감일을 설정해주세요'}</div>
+        </div>
+        <div class="perf-badge">${perf.achieved ? '라운지 이용 가능' : pct + '%'}</div>
+      </div>
+      <div class="perf-bar-track"><div class="perf-bar-fill" style="width:${pct}%"></div></div>
+      <div class="perf-inputs">
+        <input type="number" placeholder="현재 실적" value="${perf.current||''}" data-perf="current" style="flex:1;">
+        <input type="number" placeholder="목표(기본 30만)" value="${perf.target||''}" data-perf="target" style="flex:1;">
+        <input type="date" value="${perf.deadline||''}" data-perf="deadline" style="flex:1;">
+      </div>
+      <button class="perf-toggle" id="perfToggleBtn" style="margin-top:8px;width:100%;">
+        ${perf.achieved ? '✓ 실적 충족 확인됨' : '실적 다 쌓았어요'}
+      </button>
+    </div>
+  `;
+
+  const cats = t.checklist.categories.map((cat, ci)=>{
+    const items = cat.items.map((it, ii)=>`
+      <div class="check-item ${it.done?'done':''}">
+        <div class="stamp-box" data-checkitem="${ci}|${ii}">${it.done?'✓':''}</div>
+        <input class="check-text" type="text" value="${it.text}" data-checktext="${ci}|${ii}">
+      </div>
+    `).join('');
+    return `
+      <div class="checklist-cat">
+        <div class="checklist-cat-title">${cat.name}</div>
+        ${items}
+        <button class="add-generic-btn" data-addcheck="${ci}">+ 항목 추가</button>
+      </div>`;
+  }).join('');
+
+  return perfHtml + cats;
+}
+
+/* ---- 5. 일자별 지출 기록 ---- */
+function renderExpenses(t){
+  const days = t.expenses.map((d, di)=>{
+    const total = (d.items||[]).reduce((s,it)=>s+(Number(it.amount)||0),0);
+    const items = (d.items||[]).map((it, ii)=>`
+      <div class="expense-item">
+        <div class="receipt-thumb" data-thumb="${di}|${ii}" title="영수증 사진 첨부">
+          ${it.receiptImage ? `<img src="${it.receiptImage}">` : '📷'}
+          <input type="file" accept="image/*" style="display:none;" data-receiptinput="${di}|${ii}">
+        </div>
+        <div class="expense-fields">
+          <div class="expense-amount-row">
+            <input type="number" placeholder="금액(엔/원)" value="${it.amount||''}" data-expamount="${di}|${ii}">
+            <button class="autorecog-btn" data-autorecog="${di}|${ii}">영수증에서<br>자동 인식</button>
+          </div>
+          <input type="text" class="expense-memo" placeholder="메모 (선택)" value="${it.memo||''}" data-expmemo="${di}|${ii}">
+        </div>
+        <button class="remove-btn" data-removeexp="${di}|${ii}">✕</button>
+      </div>
+    `).join('');
+    return `
+      <div class="expense-day">
+        <div class="expense-day-head">
+          <div class="day-title" style="margin-bottom:0;">DAY ${d.day}</div>
+          <div class="expense-total">합계 ${fmtWon(total)}</div>
+        </div>
+        ${items}
+        <button class="add-generic-btn" data-addexp="${di}">+ 지출 추가</button>
+      </div>`;
+  }).join('');
+  return days;
+}
+
+/* ---- 6. 기타 ---- */
+function renderMisc(t){
+  const contacts = t.emergencyContacts.map((c,ci)=>`
+    <div class="contact-row">
+      <input type="text" placeholder="연락처명 (예: 대사관)" value="${c.label}" data-contact="${ci}|label" style="flex:1;">
+      <input type="tel" placeholder="전화번호" value="${c.phone}" data-contact="${ci}|phone" style="flex:1;">
+      <button class="remove-btn" data-removecontact="${ci}">✕</button>
+    </div>
+  `).join('');
+
+  return `
+    <div class="subhead">긴급 연락처</div>
+    ${contacts}
+    <button class="add-generic-btn" id="addContactBtn">+ 연락처 추가</button>
+    <div class="rivet-divider"></div>
+    <div class="subhead">여행자 보험</div>
+    <div class="grid-2">
+      <div><label class="field-label">보험사</label><input type="text" data-ins="company" value="${t.insurance.company}"></div>
+      <div><label class="field-label">연락처</label><input type="tel" data-ins="phone" value="${t.insurance.phone}"></div>
+    </div>
+    <label class="field-label">증권번호</label>
+    <input type="text" data-ins="policyNumber" value="${t.insurance.policyNumber}">
+    <div class="rivet-divider"></div>
+    <div class="subhead">여행 후 메모 / 후기</div>
+    <textarea data-field="memo" placeholder="다녀온 소감, 다시 가고 싶은 곳, 다음엔 이렇게…" style="min-height:90px;">${t.memo}</textarea>
+  `;
+}
+
+/* =========================================================
+   MAIN RENDER
+========================================================= */
+function renderAll(){
+  renderTabBar();
+  const t = getTrip(activeTripId);
+  const app = document.getElementById('app');
+  app.innerHTML = `
+    ${renderHero(t)}
+    ${sectionWrap(t,'basic','01','기본 정보', renderBasicInfo(t))}
+    ${sectionWrap(t,'itinerary','02','일정표', renderItinerary(t))}
+    ${sectionWrap(t,'reservations','03','예약 정보함', renderReservations(t))}
+    ${sectionWrap(t,'checklist','04','체크리스트', renderChecklist(t))}
+    ${sectionWrap(t,'expenses','05','일자별 지출 기록', renderExpenses(t))}
+    ${sectionWrap(t,'misc','06','기타', renderMisc(t))}
+    <div class="save-note">입력한 내용은 이 브라우저에 자동으로 저장돼요.<br>다른 기기·브라우저에서는 보이지 않으니 주의하세요.</div>
+  `;
+  bindEvents(t);
+  saveState();
+}
+
+/* =========================================================
+   EVENT BINDING
+========================================================= */
+function bindEvents(t){
+  // 섹션 접기/펼치기
+  document.querySelectorAll('[data-toggle]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const key = el.dataset.toggle;
+      collapsedSections[key] = !collapsedSections[key];
+      renderAll();
+    });
+  });
+
+  // 히어로 필드
+  document.querySelectorAll('.bp-main [data-field], .bp-main [contenteditable]').forEach(el=>{
+    const evt = el.tagName==='DIV' ? 'blur' : 'change';
+    el.addEventListener(evt, ()=>{
+      const field = el.dataset.field;
+      t[field] = el.tagName==='DIV' ? el.textContent.trim() : el.value;
+      renderTabBar();
+      saveState();
+    });
+  });
+  const statusSel = document.querySelector('[data-field="status"]');
+  if(statusSel) statusSel.addEventListener('change', ()=>{ t.status = statusSel.value; renderAll(); });
+
+  // 기본정보/기타 단순 필드
+  document.querySelectorAll('.section-body [data-field]').forEach(el=>{
+    el.addEventListener('change', ()=>{ t[el.dataset.field] = el.value; saveState(); });
+  });
+
+  // 출국/귀국 공항 정보
+  document.querySelectorAll('[data-airport]').forEach(el=>{
+    el.addEventListener('change', ()=>{
+      const [leg, field] = el.dataset.airport.split('|');
+      t.airportInfo[leg][field] = el.value;
+      saveState();
+    });
+  });
+  // 출국/귀국 슬라이드 탭
+  const flightSlider = document.getElementById('flightSlider');
+  document.querySelectorAll('[data-flighttab]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('[data-flighttab]').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      const idx = Number(btn.dataset.flighttab);
+      if(flightSlider){
+        const card = flightSlider.children[idx];
+        if(card) flightSlider.scrollTo({left: card.offsetLeft - flightSlider.offsetLeft, behavior:'smooth'});
+      }
+    });
+  });
+  if(flightSlider){
+    flightSlider.addEventListener('scroll', ()=>{
+      const idx = Math.round(flightSlider.scrollLeft / flightSlider.clientWidth);
+      document.querySelectorAll('[data-flighttab]').forEach((b,i)=>b.classList.toggle('active', i===idx));
+    });
+  }
+
+  // 일정표: 날짜
+  document.querySelectorAll('[data-itinday]').forEach(el=>{
+    el.addEventListener('change', ()=>{ t.itinerary[el.dataset.itinday].date = el.value; renderAll(); });
+  });
+  // 일정표: 장소 필드
+  document.querySelectorAll('[data-itin]').forEach(el=>{
+    el.addEventListener('change', ()=>{
+      const [di, slot, pi, field] = el.dataset.itin.split('|');
+      t.itinerary[di][slot][pi][field] = el.value;
+      renderAll();
+    });
+  });
+  // 장소 추가
+  document.querySelectorAll('[data-addplace]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const [di, slot] = el.dataset.addplace.split('|');
+      t.itinerary[di][slot].push({name:'', transit:''});
+      renderAll();
+    });
+  });
+  const addDayBtn = document.getElementById('addDayBtn');
+  if(addDayBtn) addDayBtn.addEventListener('click', ()=>{
+    t.itinerary.push({ day: t.itinerary.length+1, date:'', morning:[], afternoon:[], evening:[] });
+    t.expenses.push({ day: t.expenses.length+1, date:'', items:[] });
+    renderAll();
+  });
+
+  // 예약 정보함
+  document.querySelectorAll('[data-res]').forEach(el=>{
+    el.addEventListener('change', ()=>{
+      const [key, field] = el.dataset.res.split('|');
+      t.reservations[key][field] = el.value;
+      saveState();
+    });
+  });
+
+  // 체크리스트 - 전월실적
+  document.querySelectorAll('[data-perf]').forEach(el=>{
+    el.addEventListener('change', ()=>{
+      t.checklist.cardPerformance[el.dataset.perf] = el.value;
+      renderAll();
+    });
+  });
+  const perfBtn = document.getElementById('perfToggleBtn');
+  if(perfBtn) perfBtn.addEventListener('click', ()=>{
+    t.checklist.cardPerformance.achieved = !t.checklist.cardPerformance.achieved;
+    renderAll();
+  });
+  // 체크리스트 - 스탬프
+  document.querySelectorAll('[data-checkitem]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const [ci, ii] = el.dataset.checkitem.split('|');
+      const item = t.checklist.categories[ci].items[ii];
+      item.done = !item.done;
+      renderAll();
+    });
+  });
+  document.querySelectorAll('[data-checktext]').forEach(el=>{
+    el.addEventListener('change', ()=>{
+      const [ci, ii] = el.dataset.checktext.split('|');
+      t.checklist.categories[ci].items[ii].text = el.value;
+      saveState();
+    });
+  });
+  document.querySelectorAll('[data-addcheck]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      t.checklist.categories[el.dataset.addcheck].items.push({text:'', done:false});
+      renderAll();
+    });
+  });
+
+  // 지출 기록
+  document.querySelectorAll('[data-addexp]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      t.expenses[el.dataset.addexp].items.push({amount:'', memo:'', receiptImage:'', autoRecognized:false});
+      renderAll();
+    });
+  });
+  document.querySelectorAll('[data-expamount]').forEach(el=>{
+    el.addEventListener('change', ()=>{
+      const [di, ii] = el.dataset.expamount.split('|');
+      t.expenses[di].items[ii].amount = el.value;
+      renderAll();
+    });
+  });
+  document.querySelectorAll('[data-expmemo]').forEach(el=>{
+    el.addEventListener('change', ()=>{
+      const [di, ii] = el.dataset.expmemo.split('|');
+      t.expenses[di].items[ii].memo = el.value;
+      saveState();
+    });
+  });
+  document.querySelectorAll('[data-removeexp]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const [di, ii] = el.dataset.removeexp.split('|');
+      t.expenses[di].items.splice(ii,1);
+      renderAll();
+    });
+  });
+  document.querySelectorAll('[data-thumb]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      el.querySelector('input[type=file]').click();
+    });
+  });
+  document.querySelectorAll('[data-receiptinput]').forEach(el=>{
+    el.addEventListener('change', (e)=>{
+      const [di, ii] = el.dataset.receiptinput.split('|');
+      const file = e.target.files[0];
+      if(!file) return;
+      const reader = new FileReader();
+      reader.onload = ()=>{
+        t.expenses[di].items[ii].receiptImage = reader.result;
+        renderAll();
+      };
+      reader.readAsDataURL(file);
+    });
+  });
+  document.querySelectorAll('[data-autorecog]').forEach(el=>{
+    el.addEventListener('click', async ()=>{
+      const [di, ii] = el.dataset.autorecog.split('|');
+      const item = t.expenses[di].items[ii];
+      if(!item.receiptImage){
+        alert('먼저 영수증 사진을 첨부해주세요.');
+        return;
+      }
+      const originalLabel = el.innerHTML;
+      el.disabled = true;
+      el.innerHTML = '인식 중...';
+      const amount = await recognizeReceiptAmount(t.id, di, ii, item.receiptImage);
+      if(amount){
+        item.amount = amount;
+        item.autoRecognized = true;
+        renderAll();
+      }else{
+        el.disabled = false;
+        el.innerHTML = originalLabel;
+      }
+    });
+  });
+
+  // 기타 - 긴급연락처
+  document.querySelectorAll('[data-contact]').forEach(el=>{
+    el.addEventListener('change', ()=>{
+      const [ci, field] = el.dataset.contact.split('|');
+      t.emergencyContacts[ci][field] = el.value;
+      saveState();
+    });
+  });
+  const addContactBtn = document.getElementById('addContactBtn');
+  if(addContactBtn) addContactBtn.addEventListener('click', ()=>{
+    t.emergencyContacts.push({label:'', phone:''});
+    renderAll();
+  });
+  document.querySelectorAll('[data-removecontact]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      t.emergencyContacts.splice(el.dataset.removecontact,1);
+      renderAll();
+    });
+  });
+  // 기타 - 보험
+  document.querySelectorAll('[data-ins]').forEach(el=>{
+    el.addEventListener('change', ()=>{ t.insurance[el.dataset.ins] = el.value; saveState(); });
+  });
+}
+
+/* =========================================================
+   설정 모달 (API 키)
+========================================================= */
+function openSettings(){
+  document.getElementById('apiKeyInput').value = localStorage.getItem(API_KEY_STORAGE) || '';
+  document.getElementById('settingsOverlay').classList.add('open');
+}
+function closeSettings(){
+  document.getElementById('settingsOverlay').classList.remove('open');
+}
+document.getElementById('settingsBtn').addEventListener('click', openSettings);
+document.getElementById('settingsCloseBtn').addEventListener('click', closeSettings);
+document.getElementById('settingsOverlay').addEventListener('click', (e)=>{
+  if(e.target.id === 'settingsOverlay') closeSettings();
+});
+document.getElementById('apiKeySaveBtn').addEventListener('click', ()=>{
+  const val = document.getElementById('apiKeyInput').value.trim();
+  if(val) localStorage.setItem(API_KEY_STORAGE, val);
+  else localStorage.removeItem(API_KEY_STORAGE);
+  closeSettings();
+});
+document.getElementById('apiKeyClearBtn').addEventListener('click', ()=>{
+  localStorage.removeItem(API_KEY_STORAGE);
+  document.getElementById('apiKeyInput').value = '';
+});
+
+loadState();
+renderAll();
+</script>
+</body>
+</html>
