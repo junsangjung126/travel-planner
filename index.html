@@ -1655,12 +1655,24 @@ document.getElementById('app').addEventListener('focusout', ()=>{
   }
 });
 
+function showAuthMessage(msg){
+  const el = document.getElementById('authDenied');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
 document.getElementById('googleLoginBtn').addEventListener('click', ()=>{
   document.getElementById('authDenied').style.display = 'none';
-  signInWithRedirect(auth, googleProvider);
+  signInWithRedirect(auth, googleProvider).catch(err=>{
+    console.error('로그인 시작 실패', err);
+    showAuthMessage('로그인을 시작하지 못했어요: ' + (err.code || err.message));
+  });
 });
 
-getRedirectResult(auth).catch(err=>console.error('로그인 처리 실패', err));
+getRedirectResult(auth).catch(err=>{
+  console.error('로그인 처리 실패', err);
+  showAuthMessage('로그인 처리 중 오류가 났어요: ' + (err.code || err.message));
+});
 
 onAuthStateChanged(auth, (user)=>{
   currentUser = null;
@@ -1671,7 +1683,7 @@ onAuthStateChanged(auth, (user)=>{
     document.getElementById('authGate').classList.remove('open');
     startTripsSync();
   }else if(user){
-    document.getElementById('authDenied').style.display = 'block';
+    showAuthMessage('이 계정(' + user.email + ')은 접근 권한이 없어요.');
     document.getElementById('authGate').classList.add('open');
     signOut(auth);
   }else{
