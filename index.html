@@ -742,7 +742,7 @@
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, collection, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 /* =========================================================
@@ -1663,15 +1663,11 @@ function showAuthMessage(msg){
 
 document.getElementById('googleLoginBtn').addEventListener('click', ()=>{
   document.getElementById('authDenied').style.display = 'none';
-  signInWithRedirect(auth, googleProvider).catch(err=>{
-    console.error('로그인 시작 실패', err);
-    showAuthMessage('로그인을 시작하지 못했어요: ' + (err.code || err.message));
+  signInWithPopup(auth, googleProvider).catch(err=>{
+    if(err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request') return;
+    console.error('로그인 실패', err);
+    showAuthMessage('로그인 실패: ' + (err.code || err.message));
   });
-});
-
-getRedirectResult(auth).catch(err=>{
-  console.error('로그인 처리 실패', err);
-  showAuthMessage('로그인 처리 중 오류가 났어요: ' + (err.code || err.message));
 });
 
 onAuthStateChanged(auth, (user)=>{
