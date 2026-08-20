@@ -4,8 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>여행 플래너</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
 <style>
   :root{
@@ -16,9 +14,9 @@
     --gold:#C9A24B;
     --ink-red:#B84C3C;
     --accent: var(--trip-accent, #3B7D72);
-    --font-display:'Noto Serif KR', serif;
+    --font-display:'Pretendard', sans-serif;
     --font-body:'Pretendard', sans-serif;
-    --font-mono:'JetBrains Mono', monospace;
+    --font-mono:'Pretendard', sans-serif;
   }
   *{box-sizing:border-box;}
   body{
@@ -137,7 +135,7 @@
     font-size:11px;
     letter-spacing:.14em;
     color:var(--accent);
-    font-weight:700;
+    font-weight:600;
     text-transform:uppercase;
     display:flex;
     align-items:center;
@@ -239,7 +237,7 @@
   .flight-card-head{
     font-family:var(--font-mono);
     font-size:11px;
-    font-weight:700;
+    font-weight:600;
     letter-spacing:.06em;
     text-transform:uppercase;
     color:var(--accent);
@@ -369,7 +367,7 @@
     background:rgba(28,43,69,0.06);
     font-family:var(--font-mono);
     font-size:11px;
-    font-weight:700;
+    font-weight:600;
     letter-spacing:.1em;
     text-transform:uppercase;
     padding:7px 12px;
@@ -436,7 +434,7 @@
   .res-card-title{
     font-family:var(--font-mono);
     font-size:10px;
-    font-weight:700;
+    font-weight:600;
     letter-spacing:.06em;
     text-transform:uppercase;
     color:var(--accent);
@@ -753,18 +751,18 @@ import { getFirestore, collection, doc, setDoc, onSnapshot } from "https://www.g
    ⚠️ 아직 플레이스홀더입니다 — 실제 값을 넣기 전까지 로그인/저장이 동작하지 않아요.
 ========================================================= */
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyA16B6K4kxZWVpdsbOJ5p-3N_-KLmlmplc",
+  authDomain: "travel-planner-f95ca.firebaseapp.com",
+  projectId: "travel-planner-f95ca",
+  storageBucket: "travel-planner-f95ca.firebasestorage.app",
+  messagingSenderId: "146481938030",
+  appId: "1:146481938030:web:a2f380d6853c98fa3ff07f"
 };
 
 // 접근을 허용할 가족 Google 계정 이메일 (실제 접근 제한은 Firestore 보안 규칙에서 한 번 더 강제됨)
 const ALLOWED_EMAILS = [
-  "family1@gmail.com",
-  "family2@gmail.com"
+  "andrewjung126@gmail.com",
+  "ilgeumchem@gmail.com"
 ];
 
 const firebaseApp = initializeApp(firebaseConfig);
