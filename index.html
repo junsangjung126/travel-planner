@@ -64,6 +64,13 @@
     border-bottom-color:var(--accent);
   }
   .tab-btn .flag{font-size:13px;margin-right:6px;opacity:.8;}
+  .tab-del{
+    margin-left:8px;
+    font-size:11px;
+    opacity:.4;
+    padding:2px;
+  }
+  .tab-del:hover{opacity:1;}
   .tab-add{
     flex:0 0 auto;
     background:none;
@@ -743,7 +750,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 /* =========================================================
    FIREBASE 설정
@@ -1025,13 +1032,36 @@ function renderTabBar(){
   bar.innerHTML = trips.map(t => `
     <button class="tab-btn ${t.id===activeTripId?'active':''}" data-tab="${t.id}" style="${t.id===activeTripId?`--trip-accent:${t.accent}`:''}">
       <span class="flag">${t.flag}</span>${t.destination || '새 여행'}
+      ${trips.length>1 ? `<span class="tab-del" data-deltrip="${t.id}" title="이 여행 삭제">✕</span>` : ''}
     </button>
   `).join('') + `<button class="tab-add" id="tabAddBtn" title="새 여행 추가">+</button>`;
 
   bar.querySelectorAll('.tab-btn').forEach(btn=>{
     btn.addEventListener('click', ()=>{ activeTripId = btn.dataset.tab; renderAll(); });
   });
+  bar.querySelectorAll('.tab-del').forEach(el=>{
+    el.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      const trip = getTrip(el.dataset.deltrip);
+      if(!trip) return;
+      if(!confirm(`"${trip.destination || '이 여행'}" 탭을 삭제할까요?\n이 여행의 모든 데이터(일정, 예약, 지출 등)가 사라지고 되돌릴 수 없어요.`)) return;
+      deleteTrip(trip.id);
+    });
+  });
   document.getElementById('tabAddBtn').addEventListener('click', addTrip);
+}
+
+function deleteTrip(id){
+  const idx = trips.findIndex(t=>t.id===id);
+  if(idx === -1) return;
+  trips.splice(idx, 1);
+  if(activeTripId === id){
+    activeTripId = trips[0].id;
+  }
+  if(currentUser){
+    deleteDoc(doc(db, TRIPS_COLLECTION, id)).catch(e=>console.error('삭제 실패', e));
+  }
+  renderAll();
 }
 
 function addTrip(){
@@ -1201,6 +1231,7 @@ function renderItinerary(t){
           <div class="place-name-row">
             <input type="text" placeholder="장소명" value="${p.name||''}" data-itin="${di}|${slot.key}|${pi}|name">
             <a class="map-btn" target="_blank" href="${mapsSearchUrl(p.name)}">📍지도</a>
+            <button class="remove-btn" data-removeplace="${di}|${slot.key}|${pi}" title="장소 삭제">✕</button>
           </div>
           <div class="transit-row">
             <span class="transit-icon">🚏</span>
@@ -1464,6 +1495,13 @@ function bindEvents(t){
     el.addEventListener('click', ()=>{
       const [di, slot] = el.dataset.addplace.split('|');
       t.itinerary[di][slot].push({name:'', transit:''});
+      renderAll();
+    });
+  });
+  document.querySelectorAll('[data-removeplace]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const [di, slot, pi] = el.dataset.removeplace.split('|');
+      t.itinerary[di][slot].splice(pi, 1);
       renderAll();
     });
   });
