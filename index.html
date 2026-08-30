@@ -577,8 +577,10 @@
 
   /* ---------- Shopping list ---------- */
   .shop-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;}
-  .shop-count{font-size:12.5px;color:rgba(28,43,69,0.65);}
+  .shop-count{font-size:12.5px;color:rgba(28,43,69,0.65);line-height:1.5;}
   .shop-count b{color:var(--navy);font-weight:700;}
+  .shop-total{font-size:12px;color:rgba(28,43,69,0.55);}
+  .shop-total b{color:var(--accent);font-weight:700;}
   .shop-hide-btn{
     border:1px solid rgba(28,43,69,0.2);
     background:#fff;color:rgba(28,43,69,0.6);
@@ -606,7 +608,11 @@
   }
   .shop-group-chevron{font-size:11px;color:rgba(28,43,69,0.4);transition:transform .2s;}
   .shop-group.collapsed .shop-group-chevron{transform:rotate(-90deg);}
-  .shop-group-name{flex:1;font-size:12.5px;font-weight:700;color:var(--navy);}
+  .shop-group-name{
+    flex:1;min-width:0;font-size:12.5px;font-weight:700;color:var(--navy);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .shop-group-total{font-size:11px;font-weight:700;color:var(--accent);white-space:nowrap;}
   .shop-group-count{
     font-size:10.5px;font-weight:700;color:var(--accent);
     background:rgba(59,125,114,0.12);border-radius:99px;padding:2px 7px;
@@ -639,7 +645,12 @@
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   }
   .shop-placeholder{color:rgba(28,43,69,0.35);}
+  .shop-price{
+    flex:0 0 auto;font-size:12.5px;font-weight:700;
+    color:var(--accent);white-space:nowrap;
+  }
   .shop-item.done .shop-name{text-decoration:line-through;color:rgba(28,43,69,0.4);}
+  .shop-item.done .shop-price{color:rgba(28,43,69,0.35);}
   .shop-caret{font-size:11px;color:rgba(28,43,69,0.35);transition:transform .2s;flex:0 0 auto;}
   .shop-item.expanded .shop-caret{transform:rotate(180deg);}
   .shop-editor{padding:6px 10px 12px;border-top:1px dashed rgba(28,43,69,0.15);}
@@ -1507,6 +1518,7 @@ function renderShoppingRow(item){
           <div class="shop-name">${item.product ? esc(item.product) : '<span class="shop-placeholder">제품명 미입력</span>'}</div>
           <div class="shop-sub">${sub ? esc(sub) : '브랜드 · 지점 미입력'}</div>
         </div>
+        ${Number(item.price) ? `<div class="shop-price">${fmtWon(item.price)}</div>` : ''}
         <div class="shop-caret">▾</div>
       </div>
       ${expanded ? `
@@ -1517,12 +1529,14 @@ function renderShoppingRow(item){
             <input type="text" value="${esc(item.brand)}" placeholder="예: 유니클로" data-shopfield="${item.id}|brand">
           </div>
           <div>
-            <label class="field-label">구매 지점</label>
-            <input type="text" value="${esc(item.store)}" placeholder="예: 고쿠라 리버워크점" data-shopfield="${item.id}|store">
+            <label class="field-label">가격</label>
+            <input type="number" value="${esc(item.price)}" placeholder="예: 3900" data-shopfield="${item.id}|price">
           </div>
         </div>
         <label class="field-label">제품명</label>
         <input type="text" value="${esc(item.product)}" placeholder="예: 히트텍 크루넥 (블랙, M)" data-shopfield="${item.id}|product">
+        <label class="field-label">구매 지점</label>
+        <input type="text" value="${esc(item.store)}" placeholder="예: 고쿠라 리버워크점" data-shopfield="${item.id}|store">
         <div class="shop-editor-actions">
           <button class="shop-img-btn" data-shopimg="${item.id}">
             ${item.image ? '🖼 사진 변경' : '📷 사진 추가'}
@@ -1538,10 +1552,15 @@ function renderShoppingRow(item){
 function renderShopping(t){
   const list = Array.isArray(t.shoppingList) ? t.shoppingList : [];
   const doneCount = list.filter(i=>i.done).length;
+  const sumPrice = arr => arr.reduce((s,i)=>s+(Number(i.price)||0), 0);
+  const total = sumPrice(list);
 
   const toolbar = `
     <div class="shop-summary">
-      <div class="shop-count"><b>${list.length}</b>개 · 구매완료 <b>${doneCount}</b>개</div>
+      <div class="shop-count">
+        <div><b>${list.length}</b>개 · 구매완료 <b>${doneCount}</b>개</div>
+        ${total ? `<div class="shop-total">예상 합계 <b>${fmtWon(total)}</b></div>` : ''}
+      </div>
       <button class="shop-hide-btn ${shoppingHideDone?'on':''}" id="shopHideDoneBtn">
         ${shoppingHideDone ? '완료 숨김 ON' : '완료 숨기기'}
       </button>
@@ -1571,11 +1590,13 @@ function renderShopping(t){
     body = [...groups.keys()].sort((a,b)=>a.localeCompare(b,'ko')).map(k=>{
       const items = groups.get(k);
       const ck = shoppingGroupBy + '|' + k;
+      const groupTotal = sumPrice(items);
       return `
         <div class="shop-group ${collapsedShopGroups[ck]?'collapsed':''}">
           <div class="shop-group-head" data-shopgrouphead="${esc(ck)}">
             <span class="shop-group-chevron">▾</span>
             <span class="shop-group-name">${esc(k)}</span>
+            ${groupTotal ? `<span class="shop-group-total">${fmtWon(groupTotal)}</span>` : ''}
             <span class="shop-group-count">${items.length}</span>
           </div>
           <div class="shop-group-body">${items.map(renderShoppingRow).join('')}</div>
@@ -1939,7 +1960,7 @@ function bindEvents(t){
   const shopAddBtn = document.getElementById('shopAddBtn');
   if(shopAddBtn) shopAddBtn.addEventListener('click', ()=>{
     if(!Array.isArray(t.shoppingList)) t.shoppingList = [];
-    const item = { id: uid(), brand:'', product:'', store:'', image:'', done:false };
+    const item = { id: uid(), brand:'', product:'', store:'', price:'', image:'', done:false };
     t.shoppingList.push(item);
     shoppingExpandedId = item.id;   // 추가하자마자 바로 입력할 수 있게 펼침
     renderAll();
