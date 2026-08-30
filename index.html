@@ -575,6 +575,97 @@
   .autorecog-btn:disabled{opacity:.6;cursor:default;}
   .expense-memo{margin-bottom:0;font-size:12px;padding:6px 8px;}
 
+  /* ---------- Shopping list ---------- */
+  .shop-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;}
+  .shop-count{font-size:12.5px;color:rgba(28,43,69,0.65);}
+  .shop-count b{color:var(--navy);font-weight:700;}
+  .shop-hide-btn{
+    border:1px solid rgba(28,43,69,0.2);
+    background:#fff;color:rgba(28,43,69,0.6);
+    border-radius:99px;padding:6px 11px;
+    font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;
+  }
+  .shop-hide-btn.on{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .shop-groupbar{display:flex;gap:6px;margin-bottom:12px;}
+  .shop-group-btn{
+    flex:1;
+    background:rgba(28,43,69,0.05);
+    border:1px solid rgba(28,43,69,0.12);
+    color:rgba(28,43,69,0.55);
+    border-radius:8px;padding:7px;
+    font-size:12px;font-weight:600;cursor:pointer;
+  }
+  .shop-group-btn.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+
+  .shop-group{margin-bottom:10px;}
+  .shop-group-head{
+    display:flex;align-items:center;gap:7px;
+    padding:7px 4px;cursor:pointer;user-select:none;
+    border-bottom:1px solid rgba(28,43,69,0.1);
+    margin-bottom:5px;
+  }
+  .shop-group-chevron{font-size:11px;color:rgba(28,43,69,0.4);transition:transform .2s;}
+  .shop-group.collapsed .shop-group-chevron{transform:rotate(-90deg);}
+  .shop-group-name{flex:1;font-size:12.5px;font-weight:700;color:var(--navy);}
+  .shop-group-count{
+    font-size:10.5px;font-weight:700;color:var(--accent);
+    background:rgba(59,125,114,0.12);border-radius:99px;padding:2px 7px;
+  }
+  .shop-group.collapsed .shop-group-body{display:none;}
+
+  .shop-item{
+    border:1px solid rgba(28,43,69,0.14);
+    border-radius:10px;background:#fff;
+    margin-bottom:7px;overflow:hidden;
+  }
+  .shop-item.expanded{border-color:var(--accent);}
+  .shop-row{display:flex;align-items:center;gap:9px;padding:8px 10px;cursor:pointer;}
+  .shop-check{width:22px;height:22px;font-size:12px;}
+  .shop-item.done .shop-check{border-color:var(--ink-red);}
+  .shop-thumb{
+    width:34px;height:34px;flex:0 0 auto;
+    border-radius:7px;overflow:hidden;
+    background:rgba(28,43,69,0.06);
+    display:flex;align-items:center;justify-content:center;font-size:15px;
+  }
+  .shop-thumb img{width:100%;height:100%;object-fit:cover;}
+  .shop-main{flex:1;min-width:0;}
+  .shop-name{
+    font-size:13.5px;font-weight:600;color:var(--navy);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .shop-sub{
+    font-size:11px;color:rgba(28,43,69,0.5);margin-top:1px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .shop-placeholder{color:rgba(28,43,69,0.35);}
+  .shop-item.done .shop-name{text-decoration:line-through;color:rgba(28,43,69,0.4);}
+  .shop-caret{font-size:11px;color:rgba(28,43,69,0.35);transition:transform .2s;flex:0 0 auto;}
+  .shop-item.expanded .shop-caret{transform:rotate(180deg);}
+  .shop-editor{padding:6px 10px 12px;border-top:1px dashed rgba(28,43,69,0.15);}
+  .shop-editor input[type=text]{margin-bottom:9px;}
+  .shop-editor-actions{display:flex;gap:6px;flex-wrap:wrap;}
+  .shop-img-btn{
+    flex:1 1 auto;
+    background:rgba(59,125,114,0.1);
+    border:1px solid rgba(59,125,114,0.3);
+    color:var(--accent);
+    border-radius:7px;padding:8px;
+    font-size:11.5px;font-weight:700;cursor:pointer;
+  }
+  .shop-del-btn{
+    flex:0 0 auto;
+    background:none;
+    border:1px solid rgba(184,76,60,0.35);
+    color:var(--ink-red);
+    border-radius:7px;padding:8px 12px;
+    font-size:11.5px;font-weight:700;cursor:pointer;
+  }
+  .shop-empty{
+    text-align:center;font-size:12.5px;
+    color:rgba(28,43,69,0.4);padding:22px 10px;line-height:1.6;
+  }
+
   /* ---------- Misc / contacts ---------- */
   .contact-row{display:flex;gap:10px;margin-bottom:10px;}
   .contact-row input{margin-bottom:0;}
@@ -846,6 +937,7 @@ let trips = [
     expenses: [
       { day:1, date:'', items:[] }
     ],
+    shoppingList: [],
     emergencyContacts: [
       { label:'현지 대사관/영사관', phone:'' }
     ],
@@ -856,6 +948,16 @@ let trips = [
 
 let activeTripId = trips[0].id;
 let collapsedSections = {}; // key: tripId+sectionKey
+
+/* 쇼핑리스트 화면 상태 (데이터가 아니라 보기 방식이므로 저장하지 않음)
+   목록이 길어져도 스크롤이 폭발하지 않도록:
+   - 행은 한 줄 요약으로 접어두고, 편집할 때만 한 번에 하나씩 펼침
+   - 브랜드/지점별 그룹핑 + 그룹 접기
+   - 구매완료 항목 숨기기 */
+let shoppingGroupBy = 'none';       // none | brand | store
+let shoppingExpandedId = null;      // 지금 펼쳐서 편집 중인 항목
+let shoppingHideDone = false;
+let collapsedShopGroups = {};       // key: groupBy + '|' + 그룹명
 
 /* =========================================================
    저장 — 여행 데이터는 Firestore로 로그인한 가족 전체에 실시간 공유되고,
@@ -872,6 +974,12 @@ function saveState(){
   setDoc(doc(db, TRIPS_COLLECTION, t.id), t).catch(e=>console.error('저장 실패', e));
 }
 
+// 예전에 저장된 여행 문서에는 없던 필드를 채워줍니다.
+function normalizeTrip(t){
+  if(!Array.isArray(t.shoppingList)) t.shoppingList = [];
+  return t;
+}
+
 function isEditingField(){
   const el = document.activeElement;
   const app = document.getElementById('app');
@@ -883,7 +991,7 @@ function startTripsSync(){
   if(unsubscribeTrips) unsubscribeTrips();
   unsubscribeTrips = onSnapshot(collection(db, TRIPS_COLLECTION), (snapshot)=>{
     const remoteTrips = [];
-    snapshot.forEach(docSnap => remoteTrips.push(docSnap.data()));
+    snapshot.forEach(docSnap => remoteTrips.push(normalizeTrip(docSnap.data())));
     if(remoteTrips.length === 0){
       trips.forEach(t => setDoc(doc(db, TRIPS_COLLECTION, t.id), t));
       return;
@@ -1080,6 +1188,7 @@ function addTrip(){
   };
   newTrip.itinerary = [{ day:1, date:'', morning:[], afternoon:[], evening:[] }];
   newTrip.expenses = [{ day:1, date:'', items:[] }];
+  newTrip.shoppingList = [];
   newTrip.checklist.cardPerformance = { target:300000, current:0, deadline:'', achieved:false };
   newTrip.checklist.categories.forEach(c=>c.items.forEach(i=>i.done=false));
   trips.push(newTrip);
@@ -1370,7 +1479,115 @@ function renderExpenses(t){
   return days;
 }
 
-/* ---- 6. 기타 ---- */
+/* ---- 6. 쇼핑리스트 ----
+   항목이 많아져도 스크롤이 길어지지 않도록 한 줄 요약 행으로 접어두고,
+   편집할 때만 한 번에 하나씩 펼칩니다. 브랜드/지점별 그룹핑과
+   구매완료 숨기기로 보이는 목록 자체를 줄일 수 있습니다. */
+function esc(s){
+  return String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function shopGroupKey(item){
+  if(shoppingGroupBy === 'brand') return (item.brand || '').trim() || '브랜드 미정';
+  if(shoppingGroupBy === 'store') return (item.store || '').trim() || '지점 미정';
+  return '';
+}
+
+function renderShoppingRow(item){
+  const expanded = shoppingExpandedId === item.id;
+  const sub = [item.brand, item.store].map(v=>(v||'').trim()).filter(Boolean).join(' · ');
+  return `
+    <div class="shop-item ${item.done?'done':''} ${expanded?'expanded':''}">
+      <div class="shop-row" data-shoptoggle="${item.id}">
+        <div class="stamp-box shop-check" data-shopdone="${item.id}">${item.done?'✓':''}</div>
+        <div class="shop-thumb">${item.image?`<img src="${item.image}" alt="">`:'🛍'}</div>
+        <div class="shop-main">
+          <div class="shop-name">${item.product ? esc(item.product) : '<span class="shop-placeholder">제품명 미입력</span>'}</div>
+          <div class="shop-sub">${sub ? esc(sub) : '브랜드 · 지점 미입력'}</div>
+        </div>
+        <div class="shop-caret">▾</div>
+      </div>
+      ${expanded ? `
+      <div class="shop-editor">
+        <div class="grid-2">
+          <div>
+            <label class="field-label">브랜드</label>
+            <input type="text" value="${esc(item.brand)}" placeholder="예: 유니클로" data-shopfield="${item.id}|brand">
+          </div>
+          <div>
+            <label class="field-label">구매 지점</label>
+            <input type="text" value="${esc(item.store)}" placeholder="예: 고쿠라 리버워크점" data-shopfield="${item.id}|store">
+          </div>
+        </div>
+        <label class="field-label">제품명</label>
+        <input type="text" value="${esc(item.product)}" placeholder="예: 히트텍 크루넥 (블랙, M)" data-shopfield="${item.id}|product">
+        <div class="shop-editor-actions">
+          <button class="shop-img-btn" data-shopimg="${item.id}">
+            ${item.image ? '🖼 사진 변경' : '📷 사진 추가'}
+            <input type="file" accept="image/*" style="display:none;" data-shopimginput="${item.id}">
+          </button>
+          ${item.image ? `<button class="shop-img-btn" data-shopimgdel="${item.id}">사진 삭제</button>` : ''}
+          <button class="shop-del-btn" data-shopdel="${item.id}">삭제</button>
+        </div>
+      </div>` : ''}
+    </div>`;
+}
+
+function renderShopping(t){
+  const list = Array.isArray(t.shoppingList) ? t.shoppingList : [];
+  const doneCount = list.filter(i=>i.done).length;
+
+  const toolbar = `
+    <div class="shop-summary">
+      <div class="shop-count"><b>${list.length}</b>개 · 구매완료 <b>${doneCount}</b>개</div>
+      <button class="shop-hide-btn ${shoppingHideDone?'on':''}" id="shopHideDoneBtn">
+        ${shoppingHideDone ? '완료 숨김 ON' : '완료 숨기기'}
+      </button>
+    </div>
+    <div class="shop-groupbar">
+      ${[['none','전체'],['brand','브랜드별'],['store','지점별']].map(([k,label])=>`
+        <button class="shop-group-btn ${shoppingGroupBy===k?'active':''}" data-shopgroup="${k}">${label}</button>
+      `).join('')}
+    </div>`;
+
+  const visible = shoppingHideDone ? list.filter(i=>!i.done) : list;
+
+  let body;
+  if(list.length === 0){
+    body = `<div class="shop-empty">아직 쇼핑리스트가 비어 있어요.<br>사고 싶은 걸 추가해보세요.</div>`;
+  }else if(visible.length === 0){
+    body = `<div class="shop-empty">모두 구매 완료했어요! 🎉</div>`;
+  }else if(shoppingGroupBy === 'none'){
+    body = visible.map(renderShoppingRow).join('');
+  }else{
+    const groups = new Map();
+    visible.forEach(item=>{
+      const k = shopGroupKey(item);
+      if(!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(item);
+    });
+    body = [...groups.keys()].sort((a,b)=>a.localeCompare(b,'ko')).map(k=>{
+      const items = groups.get(k);
+      const ck = shoppingGroupBy + '|' + k;
+      return `
+        <div class="shop-group ${collapsedShopGroups[ck]?'collapsed':''}">
+          <div class="shop-group-head" data-shopgrouphead="${esc(ck)}">
+            <span class="shop-group-chevron">▾</span>
+            <span class="shop-group-name">${esc(k)}</span>
+            <span class="shop-group-count">${items.length}</span>
+          </div>
+          <div class="shop-group-body">${items.map(renderShoppingRow).join('')}</div>
+        </div>`;
+    }).join('');
+  }
+
+  return toolbar + `<div class="shop-list">${body}</div>` +
+    `<button class="add-generic-btn" id="shopAddBtn">+ 쇼핑 항목 추가</button>`;
+}
+
+/* ---- 7. 기타 ---- */
 function renderMisc(t){
   const contacts = t.emergencyContacts.map((c,ci)=>`
     <div class="contact-row">
@@ -1412,7 +1629,8 @@ function renderAll(){
     ${sectionWrap(t,'reservations','03','예약 정보함', renderReservations(t))}
     ${sectionWrap(t,'checklist','04','체크리스트', renderChecklist(t))}
     ${sectionWrap(t,'expenses','05','일자별 지출 기록', renderExpenses(t))}
-    ${sectionWrap(t,'misc','06','기타', renderMisc(t))}
+    ${sectionWrap(t,'shopping','06','쇼핑리스트', renderShopping(t))}
+    ${sectionWrap(t,'misc','07','기타', renderMisc(t))}
     <div class="save-note">입력한 내용은 로그인한 가족 모두에게 실시간으로 공유돼요.</div>
   `;
   bindEvents(t);
@@ -1626,6 +1844,105 @@ function bindEvents(t){
         el.innerHTML = originalLabel;
       }
     });
+  });
+
+  // 쇼핑리스트
+  const shopItem = (id)=> (t.shoppingList || []).find(i=>i.id===id);
+
+  document.querySelectorAll('[data-shopgroup]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      shoppingGroupBy = el.dataset.shopgroup;
+      renderAll();
+    });
+  });
+  const shopHideBtn = document.getElementById('shopHideDoneBtn');
+  if(shopHideBtn) shopHideBtn.addEventListener('click', ()=>{
+    shoppingHideDone = !shoppingHideDone;
+    renderAll();
+  });
+  document.querySelectorAll('[data-shopgrouphead]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const ck = el.dataset.shopgrouphead;
+      collapsedShopGroups[ck] = !collapsedShopGroups[ck];
+      renderAll();
+    });
+  });
+  document.querySelectorAll('[data-shoptoggle]').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const id = el.dataset.shoptoggle;
+      shoppingExpandedId = (shoppingExpandedId === id) ? null : id;
+      renderAll();
+    });
+  });
+  document.querySelectorAll('[data-shopdone]').forEach(el=>{
+    el.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      const item = shopItem(el.dataset.shopdone);
+      if(!item) return;
+      item.done = !item.done;
+      renderAll();
+    });
+  });
+  document.querySelectorAll('[data-shopfield]').forEach(el=>{
+    el.addEventListener('change', ()=>{
+      const [id, field] = el.dataset.shopfield.split('|');
+      const item = shopItem(id);
+      if(!item) return;
+      item[field] = el.value;
+      saveState();
+    });
+  });
+  document.querySelectorAll('[data-shopimg]').forEach(el=>{
+    el.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      el.querySelector('input[type=file]').click();
+    });
+  });
+  document.querySelectorAll('[data-shopimginput]').forEach(el=>{
+    el.addEventListener('click', e=>e.stopPropagation());
+    el.addEventListener('change', (e)=>{
+      const item = shopItem(el.dataset.shopimginput);
+      const file = e.target.files[0];
+      if(!item || !file) return;
+      const reader = new FileReader();
+      reader.onload = ()=>{
+        // 여행 문서 하나에 모든 사진이 함께 저장되므로 작게 압축합니다.
+        compressImage(reader.result, 500, 0.55).then(compressed=>{
+          item.image = compressed;
+          renderAll();
+        });
+      };
+      reader.readAsDataURL(file);
+    });
+  });
+  document.querySelectorAll('[data-shopimgdel]').forEach(el=>{
+    el.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      const item = shopItem(el.dataset.shopimgdel);
+      if(!item) return;
+      item.image = '';
+      renderAll();
+    });
+  });
+  document.querySelectorAll('[data-shopdel]').forEach(el=>{
+    el.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      const id = el.dataset.shopdel;
+      const item = shopItem(id);
+      if(!item) return;
+      if(!confirm(`"${item.product || '이 항목'}"을(를) 삭제할까요?`)) return;
+      t.shoppingList.splice(t.shoppingList.indexOf(item), 1);
+      if(shoppingExpandedId === id) shoppingExpandedId = null;
+      renderAll();
+    });
+  });
+  const shopAddBtn = document.getElementById('shopAddBtn');
+  if(shopAddBtn) shopAddBtn.addEventListener('click', ()=>{
+    if(!Array.isArray(t.shoppingList)) t.shoppingList = [];
+    const item = { id: uid(), brand:'', product:'', store:'', image:'', done:false };
+    t.shoppingList.push(item);
+    shoppingExpandedId = item.id;   // 추가하자마자 바로 입력할 수 있게 펼침
+    renderAll();
   });
 
   // 기타 - 긴급연락처
