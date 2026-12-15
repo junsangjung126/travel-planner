@@ -2,15 +2,15 @@
 
 가족이 함께 쓰는 여행 계획 웹앱. **빌드 도구 없는 단일 HTML 파일**이다.
 
-- 배포: https://camping-basecamp.andrewjung126.workers.dev/travel/ (이전 주소: https://js-travel-planner.netlify.app/)
-- 저장소: `junsangjung126/travel-planner`
-- **`main` 에 push 하면 자동 배포된다.** 별도 배포 명령 없음. (예전엔 Netlify 였고, 지금 Cloudflare Workers 주소가 이 저장소 `main` 을 어떻게 받아가는지는 확인 필요)
+- 배포: https://camping-basecamp.andrewjung126.workers.dev/travel/ (Cloudflare, 캠핑 앱과 함께 쓰는 가족 허브의 `/travel/` 경로)
+- **실제로 배포되는 코드는 `junsangjung126/camping-basecamp` 저장소의 `travel/index.html` 이다.** 그 저장소 `main` 에 push 하면 자동 배포된다.
+- 이 저장소(`travel-planner`)는 허브로 옮기기 전의 원본이다. 여기만 고치면 배포되지 않으니, 고친 `index.html` 을 허브의 `travel/index.html` 에 그대로 복사해 push 할 것. (예전 Netlify 주소 https://js-travel-planner.netlify.app/ 는 더 이상 쓰지 않음)
 
 ## 파일 구성
 
 | 파일 | 역할 |
 |---|---|
-| `index.html` | 앱 전체 (HTML + CSS + JS, 약 2,000줄). **여기만 고치면 된다** |
+| `index.html` | 앱 전체 (HTML + CSS + JS, 약 2,100줄). 허브의 `travel/index.html` 과 같은 파일로 유지 |
 | `여행플래너_실행.bat` | 로컬 실행용 (`python -m http.server 5500`) |
 
 빌드 단계도, `package.json` 도, 의존성 설치도 없다. Firebase SDK 와 Pretendard 폰트는 CDN 에서 직접 불러온다.
@@ -58,4 +58,4 @@
 
 ## 작업 흐름
 
-사용자는 "수정해줘" 라고만 말해도 **커밋과 `git push origin main` 까지 자동으로 진행하길 원한다** (push 하면 자동 배포되므로). 매번 다시 묻지 말 것.
+사용자는 "수정해줘" 라고만 말해도 **커밋과 push 까지 자동으로 진행하길 원한다** — 이 저장소 `main` 과 허브(`camping-basecamp`)의 `travel/index.html` 양쪽 모두. 허브 쪽 push 가 실제 배포다. 매번 다시 묻지 말 것.
