@@ -261,6 +261,18 @@
     }
     .flight-card{flex:1 1 0;}
   }
+  .ticket-block{
+    margin-top:4px;
+    padding-top:12px;
+    border-top:1px dashed rgba(28,43,69,0.2);
+  }
+  .ticket-block-head{
+    font-size:12px;
+    font-weight:700;
+    color:var(--navy);
+    margin-bottom:8px;
+  }
+  .ticket-block .grid-2 > *{min-width:0;}
   .bp-status-select{
     background:rgba(255,255,255,0.15);
     border:1px solid rgba(255,255,255,0.3);
@@ -906,6 +918,10 @@ let trips = [
       departure: { airport:'', terminal:'', time:'', parkingInfo:'', valetInfo:'' },
       arrival:   { airport:'', terminal:'', time:'', parkingInfo:'', valetInfo:'' }
     },
+    flightTickets: {
+      departure: { airline:'', flightNo:'', pnr:'', cabin:'', arriveTime:'', seats:'', checkedBag:'1인 15kg', carryOnBag:'', note:'' },
+      arrival:   { airline:'', flightNo:'', pnr:'', cabin:'', arriveTime:'', seats:'', checkedBag:'1인 15kg', carryOnBag:'', note:'' }
+    },
     localTransport: '',
     accommodation: '',
     itinerary: [
@@ -985,9 +1001,27 @@ function saveState(){
   setDoc(doc(db, TRIPS_COLLECTION, t.id), t).catch(e=>console.error('저장 실패', e));
 }
 
+// 항공권 · 수하물 (출국/귀국 각각)
+const DEFAULT_CHECKED_BAG = '1인 15kg';
+function emptyFlightTicket(){
+  return { airline:'', flightNo:'', pnr:'', cabin:'', arriveTime:'', seats:'', checkedBag:'', carryOnBag:'', note:'' };
+}
+function emptyFlightTickets(){
+  return { departure: emptyFlightTicket(), arrival: emptyFlightTicket() };
+}
+
 // 예전에 저장된 여행 문서에는 없던 필드를 채워줍니다.
 function normalizeTrip(t){
   if(!Array.isArray(t.shoppingList)) t.shoppingList = [];
+  if(!t.flightTickets || typeof t.flightTickets !== 'object'){
+    // 처음 항공권 칸이 생길 때: 우리 가족 기본 위탁 수하물(왕복 각 1인 15kg)을 미리 채워둠
+    t.flightTickets = emptyFlightTickets();
+    t.flightTickets.departure.checkedBag = DEFAULT_CHECKED_BAG;
+    t.flightTickets.arrival.checkedBag = DEFAULT_CHECKED_BAG;
+  }
+  ['departure','arrival'].forEach(leg=>{
+    t.flightTickets[leg] = Object.assign(emptyFlightTicket(), t.flightTickets[leg] || {});
+  });
   return t;
 }
 
@@ -1197,6 +1231,7 @@ function addTrip(){
     departure: { airport:'', terminal:'', time:'', parkingInfo:'', valetInfo:'' },
     arrival:   { airport:'', terminal:'', time:'', parkingInfo:'', valetInfo:'' }
   };
+  newTrip.flightTickets = emptyFlightTickets();
   newTrip.itinerary = [{ day:1, date:'', morning:[], afternoon:[], evening:[] }];
   newTrip.expenses = [{ day:1, date:'', items:[] }];
   newTrip.shoppingList = [];
@@ -1274,6 +1309,56 @@ function sectionWrap(t, key, num, title, innerHtml){
 }
 
 /* ---- 1. 기본 정보 ---- */
+const CABIN_OPTIONS = ['이코노미','프리미엄 이코노미','비즈니스','퍼스트'];
+
+function renderFlightTicket(t, leg){
+  const ft = t.flightTickets[leg];
+  const attr = f => `data-ticket="${leg}|${f}"`;
+  const cabinOpts = ['<option value="">좌석 등급</option>']
+    .concat(CABIN_OPTIONS.map(c=>`<option value="${esc(c)}" ${ft.cabin===c?'selected':''}>${esc(c)}</option>`))
+    .join('');
+  return `
+        <div class="ticket-block">
+          <div class="ticket-block-head">🎫 항공권 · 수하물</div>
+          <div class="grid-2">
+            <div>
+              <label class="field-label">항공사</label>
+              <input type="text" ${attr('airline')} value="${esc(ft.airline)}" placeholder="예: 대한항공">
+            </div>
+            <div>
+              <label class="field-label">편명</label>
+              <input type="text" ${attr('flightNo')} value="${esc(ft.flightNo)}" placeholder="예: KE123">
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label class="field-label">예약번호 (PNR)</label>
+              <input type="text" ${attr('pnr')} value="${esc(ft.pnr)}" placeholder="예: ABC123">
+            </div>
+            <div>
+              <label class="field-label">좌석 등급</label>
+              <select ${attr('cabin')}>${cabinOpts}</select>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label class="field-label">${leg==='departure' ? '현지 도착 시간' : '현지 출발 시간'}</label>
+              <input type="time" ${attr('arriveTime')} value="${esc(ft.arriveTime)}">
+            </div>
+            <div>
+              <label class="field-label">좌석 번호</label>
+              <input type="text" ${attr('seats')} value="${esc(ft.seats)}" placeholder="예: 32A, 32B">
+            </div>
+          </div>
+          <label class="field-label">🧳 위탁 수하물</label>
+          <input type="text" ${attr('checkedBag')} value="${esc(ft.checkedBag)}" placeholder="예: 1인 15kg">
+          <label class="field-label">👜 기내 수하물</label>
+          <input type="text" ${attr('carryOnBag')} value="${esc(ft.carryOnBag)}" placeholder="예: 10kg 1개 + 개인소지품 1개">
+          <label class="field-label">메모</label>
+          <textarea ${attr('note')} placeholder="유모차·카시트 위탁, 유아식/특별식, 온라인 체크인 시간 등">${esc(ft.note)}</textarea>
+        </div>`;
+}
+
 function renderBasicInfo(t){
   const ai = t.airportInfo;
   return `
@@ -1302,6 +1387,7 @@ function renderBasicInfo(t){
             <input type="text" data-airport="departure|valetInfo" value="${ai.departure.valetInfo}" placeholder="업체명 / 예약번호">
           </div>
         </div>
+        ${renderFlightTicket(t, 'departure')}
       </div>
       <div class="flight-card">
         <div class="flight-card-head">🛬 귀국</div>
@@ -1322,6 +1408,7 @@ function renderBasicInfo(t){
             <input type="text" data-airport="arrival|valetInfo" value="${ai.arrival.valetInfo}" placeholder="업체명 / 예약번호">
           </div>
         </div>
+        ${renderFlightTicket(t, 'arrival')}
       </div>
     </div>
     <div class="rivet-divider"></div>
@@ -1694,6 +1781,14 @@ function bindEvents(t){
     el.addEventListener('change', ()=>{
       const [leg, field] = el.dataset.airport.split('|');
       t.airportInfo[leg][field] = el.value;
+      saveState();
+    });
+  });
+  // 항공권 · 수하물
+  document.querySelectorAll('[data-ticket]').forEach(el=>{
+    el.addEventListener('change', ()=>{
+      const [leg, field] = el.dataset.ticket.split('|');
+      t.flightTickets[leg][field] = el.value;
       saveState();
     });
   });
