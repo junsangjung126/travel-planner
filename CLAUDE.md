@@ -2,9 +2,9 @@
 
 가족이 함께 쓰는 여행 계획 웹앱. **빌드 도구 없는 단일 HTML 파일**이다.
 
-- 배포: https://js-travel-planner.netlify.app/
+- 배포: https://camping-basecamp.andrewjung126.workers.dev/travel/ (이전 주소: https://js-travel-planner.netlify.app/)
 - 저장소: `junsangjung126/travel-planner`
-- **`main` 에 push 하면 Netlify 가 자동 배포한다.** 별도 배포 명령 없음.
+- **`main` 에 push 하면 자동 배포된다.** 별도 배포 명령 없음. (예전엔 Netlify 였고, 지금 Cloudflare Workers 주소가 이 저장소 `main` 을 어떻게 받아가는지는 확인 필요)
 
 ## 파일 구성
 
@@ -58,4 +58,4 @@
 
 ## 작업 흐름
 
-사용자는 "수정해줘" 라고만 말해도 **커밋과 `git push origin main` 까지 자동으로 진행하길 원한다** (Netlify 가 자동 배포하므로). 매번 다시 묻지 말 것.
+사용자는 "수정해줘" 라고만 말해도 **커밋과 `git push origin main` 까지 자동으로 진행하길 원한다** (push 하면 자동 배포되므로). 매번 다시 묻지 말 것.
